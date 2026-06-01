@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Riwayat Pemesanan - WasteWise</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#003D2B',
+                        accent: '#EF8030',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Inter", sans-serif;
+        }
+        
+        body {
+            background: #F8F9FA;
+        }
+        
+        .phone-container {
+            max-width: 375px;
+            min-height: 812px;
+            margin: 0 auto;
+            background: white;
+            position: relative;
+            box-shadow: 0 0 20px rgba(0, 0, 0, 0.05);
+        }
+        
+        .tab-btn {
+            padding: 8px 18px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+            transition: all 0.2s;
+            border: 1px solid #E5E7EB;
+            background: #F3F4F6;
+            color: #6B7280;
+        }
+        
+        .tab-btn.active {
+            background: #003D2B;
+            color: white;
+            border-color: #003D2B;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="phone-container">
+        <div class="px-5 pt-12 pb-4 border-b sticky top-0 bg-white z-10">
+            <h1 class="text-2xl font-bold text-primary">Riwayat Pemesanan</h1>
+        </div>
+
+        <div class="px-5 py-4 flex gap-2 sticky top-[76px] bg-white z-10 border-b">
+            <button onclick="switchTab('semua')" id="tab-semua" class="tab-btn active">Semua</button>
+            <button onclick="switchTab('berlangsung')" id="tab-berlangsung" class="tab-btn">Berlangsung</button>
+            <button onclick="switchTab('selesai')" id="tab-selesai" class="tab-btn">Selesai</button>
+        </div>
+
+        <div class="p-5 pb-24" id="history-container">
+        </div>
+
+        <div id="empty-history" class="hidden text-center py-20">
+            <div class="w-20 h-20 bg-gray-100 rounded-full mx-auto mb-4 flex items-center justify-center">
+                <i class="fas fa-receipt text-3xl text-gray-400"></i>
+            </div>
+            <p class="text-gray-500 text-sm">Belum ada riwayat pemesanan.</p>
+            <button onclick="window.location.href='dashboard.html'" class="mt-4 text-primary font-semibold text-sm">
+                Mulai Belanja →
+            </button>
+        </div>
+
+        <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[375px] bg-white border-t px-6 py-4 flex justify-between items-center z-20">
+            <a href="dashboard.html" class="flex flex-col items-center gap-1 text-gray-400 hover:text-primary transition">
+                <i class="fas fa-home text-xl"></i>
+                <span class="text-[10px] font-medium">Beranda</span>
+            </a>
+            <a href="cart.html" class="flex flex-col items-center gap-1 text-gray-400 hover:text-primary transition relative">
+                <i class="fas fa-shopping-bag text-xl"></i>
+                <span class="text-[10px] font-medium">Keranjang</span>
+                <span id="cart-badge" class="hidden absolute -top-1 right-2 bg-red-500 text-white text-[8px] w-4 h-4 rounded-full flex items-center justify-center">0</span>
+            </a>
+            <a href="history.html" class="flex flex-col items-center gap-1 text-primary transition">
+                <i class="fas fa-receipt text-xl"></i>
+                <span class="text-[10px] font-medium">Histori</span>
+            </a>
+            <a href="profile.html" class="flex flex-col items-center gap-1 text-gray-400 hover:text-primary transition">
+                <i class="fas fa-user text-xl"></i>
+                <span class="text-[10px] font-medium">Profil</span>
+            </a>
+        </div>
+    </div>
+
+    <script src="../js/app.js"></script>
+
+    <script>
+        // Global variable to store all orders for fast tab switching
+        let allOrders = [];
+
+        document.addEventListener('DOMContentLoaded', async() => {
+            // Ensure auth function exists in app.js or auth.js
+            if (typeof requireAuth === 'function') requireAuth();
+
+            const container = document.getElementById('history-container');
+            const emptyState = document.getElementById('empty-history');
+
+            // Show loading text
+            container.innerHTML = '<p class="text-center text-gray-500 text-sm py-10">Memuat riwayat pesanan...</p>';
+
+            try {
+                // Fetch from Laravel API
+                const result = await apiFetch('/api/pesanan');
+
+                if (result && result.data && result.data.length > 0) {
+                    allOrders = result.data;
+                    // Initial render (show all)
+                    switchTab('semua');
+                } else {
+                    container.innerHTML = '';
+                    emptyState.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error("Critical History Error:", error);
+                container.innerHTML = '<p class="text-center text-red-500 text-sm py-10">Gagal memuat data. Silahkan refresh halaman.</p>';
+            }
+        });
+
+        // Tab Switching Logic
+        window.switchTab = function(tabName) {
+            // 1. Reset all button styles
+            const buttons = document.querySelectorAll('.tab-btn');
+            buttons.forEach(btn => {
+                btn.className = 'tab-btn'; // Reset to default classes
+            });
+
+            // 2. Highlight active button
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            activeBtn.classList.add('active');
+
+            // 3. Filter data
+            let filteredOrders = [];
+            if (tabName === 'semua') {
+                filteredOrders = allOrders;
+            } else if (tabName === 'berlangsung') {
+                // Status 0 is typically "Diproses" / "Berlangsung"
+                filteredOrders = allOrders.filter(order => order.Status === 0);
+            } else if (tabName === 'selesai') {
+                // Status 1 is typically "Selesai"
+                filteredOrders = allOrders.filter(order => order.Status === 1);
+            }
+
+            // 4. Render the filtered data
+            renderOrders(filteredOrders);
+        }
+
+        // Helper to format Date nicely (e.g., "17 Januari 2026")
+        function formatTanggalIndo(dateString) {
+            if (!dateString) return '';
+            const date = new Date(dateString);
+            const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+            return `${date.getDate()} ${months[date.getMonth()]} ${date.getFullYear()}`;
+        }
+
+        // Rendering Engine
+        function renderOrders(ordersToRender) {
+            const container = document.getElementById('history-container');
+            const emptyState = document.getElementById('empty-history');
+
+            container.innerHTML = ''; // Clear container
+
+            if (ordersToRender.length === 0) {
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            let htmlContent = '';
+
+            ordersToRender.forEach(order => {
+                // Determine Badge styling based on target image
+                let statusBadge = '';
+                let extraTimeText = '';
+
+                if (order.Status === 0) {
+                    statusBadge = '<span class="bg-[#FFF7ED] text-[#EF8030] px-3 py-1 rounded-full text-[10px] font-bold">Berlangsung</span>';
+                    extraTimeText = '<p class="text-[11px] text-gray-500 mt-1">Ambil sebelum 17:00</p>';
+                } else if (order.Status === 1) {
+                    statusBadge = '<span class="bg-primary text-white px-3 py-1 rounded-full text-[10px] font-bold">Selesai</span>';
+                } else {
+                    statusBadge = '<span class="bg-red-100 text-red-700 px-3 py-1 rounded-full text-[10px] font-bold">Batal</span>';
+                }
+
+                // Process item strings (e.g., "Paket 5k x1")
+                const itemString = order.detail && order.detail.length > 0 ?
+                    order.detail.map(d => `${d.NamaMenu} x${d.Jumlah}`).join(', ') :
+                    'Detail tidak tersedia';
+
+                // Try to get image from first detail item, fallback to default
+                const imageUrl = (order.detail && order.detail.length > 0 && order.detail[0].foto_url) ?
+                    order.detail[0].foto_url :
+                    '../assets/images/nasigoreng.png';
+
+                // Format Date and Time
+                const formattedDate = formatTanggalIndo(order.Tgl);
+                const mockTime = "11:30"; // Update this if your API returns specific time
+
+                htmlContent += `
+                    <div class="bg-white border border-gray-100 rounded-2xl p-4 shadow-[0_2px_10px_rgba(0,0,0,0.02)] mb-4">
+                        <div class="flex gap-3 mb-4">
+                            <img src="${imageUrl}" class="w-16 h-16 rounded-xl object-cover" 
+                                 onerror="this.src='https://images.unsplash.com/photo-1603138842577-7b67493f342a?w=100&h=100&fit=crop'" alt="Food Image">
+                            <div class="flex-1">
+                                <div class="flex justify-between items-start">
+                                    <h3 class="font-bold text-primary text-sm">${order.NamaResto}</h3>
+                                    ${statusBadge}
+                                </div>
+                                <p class="text-[11px] text-gray-500 mt-1">${formattedDate} | ${mockTime}</p>
+                                ${extraTimeText}
+                            </div>
+                        </div>
+                        <div class="border-t border-gray-100 pt-3 flex justify-between items-center">
+                            <span class="text-xs text-gray-500 truncate max-w-[60%]">${itemString}</span>
+                            <span class="font-bold text-primary text-sm">Rp${(order.Total + 500).toLocaleString('id-ID')}</span>
+                        </div>
+                    </div>
+                `;
+            });
+
+            container.innerHTML = htmlContent;
+        }
+    </script>
+</body>
+
+</html>
