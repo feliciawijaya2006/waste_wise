@@ -63,25 +63,21 @@
 <body>
 
     <div class="phone-container">
-        <!-- Header Image -->
         <div class="relative h-64">
-            <img src="../assets/images/nasigoreng.png" alt="Warung AW" class="w-full h-full object-cover rounded-b-3xl" onerror="this.src='https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=400&h=300&fit=crop'">
+            <img id="tenant-header-image" src="../assets/images/default-food.png" alt="Tenant Banner" class="w-full h-full object-cover rounded-b-3xl" onerror="this.src='https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=400&h=300&fit=crop'">
 
-            <!-- Back Button -->
             <button onclick="history.back()" class="absolute top-12 left-5 w-10 h-10 bg-white rounded-full flex items-center justify-center shadow-lg">
-            <i class="fas fa-arrow-left text-primary"></i>
-        </button>
+                <i class="fas fa-arrow-left text-primary"></i>
+            </button>
         </div>
 
-        <!-- Content -->
         <div class="px-5 pb-28">
-            <!-- Tenant Info -->
-            <div class="mb-6">
-                <h1 class="text-2xl font-bold text-gray-800 mb-2">Warung AW</h1>
+            <div class="mb-6 pt-4">
+                <h1 id="tenant-name" class="text-2xl font-bold text-gray-800 mb-2">Memuat...</h1>
                 <div class="flex items-center gap-4 text-sm text-gray-500">
                     <div class="flex items-center gap-1">
                         <i class="fas fa-map-marker-alt text-accent"></i>
-                        <span>Kantin UC Makassar</span>
+                        <span id="tenant-address">Memuat lokasi...</span>
                     </div>
                     <span class="text-gray-300">•</span>
                     <div class="flex items-center gap-1">
@@ -98,14 +94,12 @@
                 </div>
             </div>
 
-            <!-- Products Grid -->
             <h2 class="text-lg font-bold text-gray-800 mb-4">Menu Tersedia</h2>
 
             <div class="grid grid-cols-2 gap-4" id="menu-grid">
             </div>
         </div>
 
-        <!-- Bottom Cart Bar (Fixed) - Tanpa Bottom Navigation lagi -->
         <div id="bottom-cart-bar" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[375px] px-5 pb-6 z-20 hidden">
             <div onclick="window.location.href='cart.html'" class="bg-primary text-white rounded-2xl p-4 shadow-2xl flex items-center justify-between cursor-pointer hover:bg-primary/90 transition">
                 <div class="flex items-center gap-2">
@@ -145,11 +139,12 @@
                 const tenantData = payload.tenant;
                 const menusData = payload.menus;
 
-                // 1. Update Tenant Header Info SAFELY
-                // We check if the element exists in your HTML before touching it!
+                // 1. Target the HTML elements we just added IDs to
                 const nameEl = document.getElementById('tenant-name');
                 const addressEl = document.getElementById('tenant-address');
+                const imageEl = document.getElementById('tenant-header-image');
 
+                // 2. Update Tenant Info dynamically
                 if (nameEl && tenantData) {
                     nameEl.textContent = tenantData.Nama || 'Tenant Tanpa Nama';
                 }
@@ -158,7 +153,12 @@
                     addressEl.textContent = tenantData.Alamat || 'Lokasi tidak diketahui';
                 }
 
-                // 2. Render Menus
+                // 3. Update the Header Image dynamically to match the Dashboard
+                if (imageEl && tenantData) {
+                    imageEl.src = tenantData.foto_url || '../assets/images/default-food.png';
+                }
+
+                // 4. Render Menus
                 if (menusData) {
                     renderMenus(menusData, tenantId);
                 } else {
@@ -166,7 +166,6 @@
                 }
 
             } catch (error) {
-                // If it still crashes, this will print the EXACT reason to your Console tab
                 console.error('Error saat mengambil detail tenant:', error);
 
                 const grid = document.getElementById('menu-grid');
@@ -188,17 +187,14 @@
             menus.forEach(menu => {
                 try {
                     // ULTRA-SAFE MAPPING
-                    // We provide explicit defaults for every single value to prevent JS crashes
                     const id = menu.KodeMenu || 'UNKNOWN';
                     const nama = menu.NamaMenu || menu.Nama || 'Menu Tanpa Nama';
 
-                    // Safe Price Parsing
                     let hargaValue = 0;
                     if (menu.HargaMenu) hargaValue = menu.HargaMenu;
                     else if (menu.Harga) hargaValue = menu.Harga;
                     const formattedPrice = parseInt(hargaValue).toLocaleString('id-ID');
 
-                    // Safe Fallbacks
                     const stok = menu.Stok !== undefined && menu.Stok !== null ? menu.Stok : 'Habis';
                     const deskripsi = menu.Deskripsi || '';
                     const imageUrl = menu.foto_url || 'https://images.unsplash.com/photo-1603138842577-7b67493f342a?w=200&h=150&fit=crop';
@@ -225,8 +221,6 @@
                     grid.insertAdjacentHTML('beforeend', cardHTML);
                 } catch (err) {
                     console.error("Error rendering specific menu item:", err, menu);
-                    // We wrap the loop in a try/catch so if ONE menu item is broken, 
-                    // it doesn't crash the whole page and the other menus still load!
                 }
             });
         }
@@ -240,33 +234,23 @@
             const cartTotalPrice = document.getElementById('cart-total-price');
 
             if (cart.length > 0) {
-                // Show bottom cart bar
                 bottomCartBar.classList.remove('hidden');
 
-                // Calculate totals
                 const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
                 const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
 
-                // Update display
                 cartProductCount.textContent = `| ${totalItems} produk`;
                 cartTotalPrice.textContent = `Rp${totalPrice.toLocaleString('id-ID')}`;
 
-                // Update individual product badges
                 updateProductBadges(cart);
             } else {
-                // Hide bottom cart bar
                 bottomCartBar.classList.add('hidden');
-
-                // Hide all product badges
                 hideAllProductBadges();
             }
         }
 
         function updateProductBadges(cart) {
-            // Hide all badges first
             hideAllProductBadges();
-
-            // Show badges for products in cart
             cart.forEach(item => {
                 const badgeId = `qty-badge-${item.name.toLowerCase().replace(/\s+/g, '')}`;
                 const badge = document.getElementById(badgeId);
@@ -282,22 +266,9 @@
             badges.forEach(badge => badge.classList.add('hidden'));
         }
 
-        // Update on page load
-        document.addEventListener('DOMContentLoaded', function() {
-            updateCartDisplay();
-        });
-
-        // Update when returning to page
-        window.addEventListener('focus', function() {
-            setTimeout(updateCartDisplay, 100);
-        });
-
-        // Listen for storage changes
-        window.addEventListener('storage', function() {
-            updateCartDisplay();
-        });
-
-        // Polling for real-time updates
+        document.addEventListener('DOMContentLoaded', updateCartDisplay);
+        window.addEventListener('focus', () => setTimeout(updateCartDisplay, 100));
+        window.addEventListener('storage', updateCartDisplay);
         setInterval(updateCartDisplay, 1000);
     </script>
 
